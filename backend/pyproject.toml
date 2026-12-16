@@ -1,0 +1,29 @@
+[project]
+name = "my-pmo-workspace-backend"
+version = "0.1.0"
+description = "FastAPI backend for My PMO Workspace"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI dependency injection uses Depends(...) in defaults by design.
+"app/api/*.py" = ["B008"]
+"app/core/security.py" = ["B008"]
+# Prompt templates and dense routing dictionaries.
+"app/pipelines/copilot_llm.py" = ["E501"]
+"app/pipelines/copilot_intent.py" = ["E501"]
+"app/services/copilot_orchestrator.py" = ["E501"]
+"app/services/structured_query_service.py" = ["E501"]
+"tests/test_copilot.py" = ["E501"]

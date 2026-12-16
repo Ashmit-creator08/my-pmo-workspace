@@ -1,0 +1,18 @@
+[page 1]
+SOW Alpha — Scope
+Milestone: Go-live 2026-09-15
+Decision: Use blue/green deploy for cutover
+Action: Confirm go-live checklist with client
+
+[page 2]
+Commercial schedule
+Reference PO-ALPHA-100 value USD 25000 in the commercial schedule
+Invoice INV-ALPHA-01 amount USD 5000 against PO-ALPHA-100
+Penalty: late delivery may incur 2% per week of affected fees
+
+[page 3]
+Risks and issues
+Risk: Vendor delay on hardware shipment
+Issue: Missing UAT environment access
+Update: Weekly status remains Amber due to environment blockers
+Process observation: Handover checklist incomplete between BA and QA

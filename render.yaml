@@ -1,0 +1,48 @@
+# Render Blueprint — My PMO Workspace API
+# Docs: https://render.com/docs/blueprint-spec
+# Set secret env vars in the Render dashboard (sync: false). Do not put secrets here.
+
+services:
+  - type: web
+    name: my-pmo-workspace-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: >-
+      uvicorn app.main:app --host 0.0.0.0 --port $PORT
+      --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_NAME
+        value: My PMO Workspace API
+      - key: API_PREFIX
+        value: /api
+      - key: LOG_LEVEL
+        value: INFO
+      - key: EXPOSE_API_DOCS
+        value: "false"
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_CHAT_MODEL
+        value: openai/gpt-oss-20b
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_CHAT_MODEL
+        value: gpt-4.1-mini
+      - key: OPENAI_EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: MAX_UPLOAD_BYTES
+        value: "20971520"
