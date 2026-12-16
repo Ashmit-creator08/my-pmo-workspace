@@ -1,7 +1,7 @@
 # Cloud deployment plan — My PMO Workspace
 
-**Stack (as built):** Supabase (Postgres + Auth + private Storage + pgvector) · Render (FastAPI) · Vercel (React/Vite)  
-**Related:** [`architecture.md`](./architecture.md) · [`eval.md`](./eval.md) · [`final-evaluation.md`](./final-evaluation.md) · [`issues.md`](./issues.md)
+**Stack (as built):** Supabase (Postgres + Auth + private Storage + pgvector) · API/UI on **Render + Vercel** *or* **Railway** (both supported)  
+**Related:** [`architecture.md`](./architecture.md) · [`railway-deploy.md`](./railway-deploy.md) · [`eval.md`](./eval.md) · [`final-evaluation.md`](./final-evaluation.md) · [`issues.md`](./issues.md)
 
 **Rules for this document**
 
@@ -16,8 +16,8 @@
 | Account | Why |
 | --- | --- |
 | **Supabase** | Auth, PostgreSQL, Storage, pgvector |
-| **Render** | Host FastAPI (`backend/`) |
-| **Vercel** | Host Vite React build (`frontend/`) |
+| **Render** *or* **Railway** | Host FastAPI (`backend/`) |
+| **Vercel** *or* **Railway** | Host Vite React build (`frontend/`) — see [`railway-deploy.md`](./railway-deploy.md) for all-on-Railway |
 | **Groq** | Copilot + report commentary chat (preferred in current code) |
 | **OpenAI** | Live document **embeddings** / Knowledge Hub semantic index (still required for full RAG; chat can fall back if Groq unset) |
 | **Git host** (GitHub/GitLab/etc.) | Connect Render + Vercel to the repo (this workspace may not have git yet — initialize before first deploy) |

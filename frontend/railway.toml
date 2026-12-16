@@ -1,0 +1,14 @@
+# Railway service — Vite React static UI
+# Dashboard: set Root Directory to `frontend`
+# Set VITE_* variables BEFORE the first build (Vite inlines them at build time).
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "npm ci && npm run build"
+
+[deploy]
+startCommand = "npm run start:railway"
+healthcheckPath = "/"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

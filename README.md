@@ -13,7 +13,7 @@ Personal PMO workspace for managing multiple projects with structured data, docu
 | Data | Supabase (PostgreSQL + pgvector, Storage, Auth) |
 | AI | Groq (chat) + OpenAI (embeddings; optional chat fallback) |
 | Reports | ReportLab |
-| Hosting | Vercel (frontend), Render (backend) |
+| Hosting | Vercel + Render **or** Railway (API + UI); Supabase for data |
 
 ## Repository layout
 
@@ -39,6 +39,8 @@ Build 101/
 | [`docs/edge-case.md`](./docs/edge-case.md) | Edge cases |
 | [`docs/eval.md`](./docs/eval.md) | Evaluation notes |
 | [`docs/deployment-plan.md`](./docs/deployment-plan.md) | Supabase + Render + Vercel deploy plan |
+| [`docs/deployment-status.md`](./docs/deployment-status.md) | Live deploy progress (honest PASS/BLOCKED) |
+| [`docs/railway-deploy.md`](./docs/railway-deploy.md) | Deploy API + UI on Railway |
 | [`docs/environment-variables.md`](./docs/environment-variables.md) | Env var reference (no secrets) |
 | [`docs/final-evaluation.md`](./docs/final-evaluation.md) | Latest evaluation results log |
 | [`docs/github-setup.md`](./docs/github-setup.md) | Create/push GitHub remote (manual) |
