@@ -4,7 +4,13 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.db.supabase import check_database_connectivity, supabase_is_configured
 from app.pipelines.chat_llm import chat_provider_status
-from app.pipelines.embed import openai_configured
+from app.pipelines.embed import (
+    EMBEDDING_DIMENSIONS,
+    LOCAL_EMBEDDING_MODEL,
+    embeddings_available,
+    local_embeddings_available,
+    openai_configured,
+)
 
 router = APIRouter(tags=["health"])
 
@@ -34,6 +40,19 @@ def _health_payload() -> dict[str, object]:
         "llm": {
             "chat": chat_provider_status(),
             "embeddings": {
+                "available": embeddings_available(),
+                "provider": (
+                    "local"
+                    if local_embeddings_available()
+                    else ("openai" if openai_configured() else "none")
+                ),
+                "model": (
+                    LOCAL_EMBEDDING_MODEL
+                    if local_embeddings_available()
+                    else None
+                ),
+                "dimensions": EMBEDDING_DIMENSIONS,
+                "local_configured": local_embeddings_available(),
                 "openai_configured": openai_configured(),
             },
         },

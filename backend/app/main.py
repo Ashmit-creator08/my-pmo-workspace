@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,6 +27,17 @@ from app.core.middleware import RequestIdMiddleware
 logger = logging.getLogger(__name__)
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    try:
+        from app.pipelines.embed import warm_local_embedder
+
+        warm_local_embedder()
+    except Exception:  # noqa: BLE001
+        logger.exception("local_embedder_warmup_failed")
+    yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
@@ -40,6 +52,7 @@ def create_app() -> FastAPI:
         docs_url=docs_url,
         redoc_url=redoc_url,
         openapi_url=openapi_url,
+        lifespan=_lifespan,
     )
 
     register_exception_handlers(app)

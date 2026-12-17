@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     openai_api_key: str = ""
     openai_chat_model: str = "gpt-4.1-mini"
+    # Optional OpenAI fallback; production default is local bge-small (384-d).
     openai_embedding_model: str = "text-embedding-3-small"
     # Groq (OpenAI-compatible) — preferred for Copilot / report commentary chat.
     groq_api_key: str = ""

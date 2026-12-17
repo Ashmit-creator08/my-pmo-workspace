@@ -13,7 +13,7 @@ from app.models.knowledge import (
     KnowledgeSearchRequest,
     KnowledgeSearchResponse,
 )
-from app.pipelines.embed import embed_text, openai_configured
+from app.pipelines.embed import embed_text, embeddings_available
 from app.services import chunk_repository, project_service
 
 _PREVIEW_LIMIT = 280
@@ -96,12 +96,16 @@ def retrieve(
             message="Query is empty",
         )
 
-    # Without OpenAI (and without explicit mock), skip semantic embed so search
-    # does not 500 — keyword retrieval still runs (ISS-004 / IMP-003).
-    can_embed = allow_mock_embeddings or openai_configured()
+    # Without a live embedder (and without explicit mock), skip semantic embed
+    # so search does not 500 — keyword retrieval still runs (ISS-004 / IMP-003).
+    can_embed = allow_mock_embeddings or embeddings_available()
     semantic_rows: list[dict] = []
     if can_embed:
-        embedding = embed_text(query, allow_mock=allow_mock_embeddings)
+        embedding = embed_text(
+            query,
+            allow_mock=allow_mock_embeddings,
+            is_query=True,
+        )
         semantic_rows = chunk_repository.match_semantic(
             query_embedding=embedding.vector,
             project_id=request.project_id,
@@ -159,8 +163,8 @@ def retrieve(
     elif not can_embed:
         message = (
             "No matching passages found. Semantic search is unavailable "
-            "because OPENAI_API_KEY is not configured; only keyword matches "
-            "are considered."
+            "because no embedding provider is configured; only keyword "
+            "matches are considered."
         )
     else:
         message = (

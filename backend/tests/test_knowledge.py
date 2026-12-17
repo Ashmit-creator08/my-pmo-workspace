@@ -686,4 +686,6 @@ def test_chunk_locators_from_multi_section() -> None:
     assert "page:1" in locators
     assert "page:2" in locators
     vector = mock_embedding(chunks[0].content)
-    assert len(vector) == 1536
+    from app.pipelines.embed import EMBEDDING_DIMENSIONS
+
+    assert len(vector) == EMBEDDING_DIMENSIONS

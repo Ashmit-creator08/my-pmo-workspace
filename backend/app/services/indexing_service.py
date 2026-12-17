@@ -9,7 +9,7 @@ from app.core.security import AuthenticatedUser
 from app.models.documents import ProcessingStatus
 from app.models.knowledge import IndexingStatus, ReindexResult
 from app.pipelines.chunking import chunk_text
-from app.pipelines.embed import embed_texts, openai_configured
+from app.pipelines.embed import embed_texts, embeddings_available
 from app.pipelines.extractors import extract_text
 from app.services import chunk_repository, document_service
 
@@ -60,19 +60,25 @@ def index_document(
             error="No extracted text to index",
         )
 
-    if not allow_mock_embeddings and not openai_configured():
+    if not allow_mock_embeddings and not embeddings_available():
         document_service.set_indexing_state(
             user,
             document_id,
             indexing_status=IndexingStatus.FAILED.value,
-            indexing_error="OPENAI_API_KEY is not configured; cannot embed",
+            indexing_error=(
+                "No embedding provider available; install fastembed "
+                "or set OPENAI_API_KEY"
+            ),
             indexed_chunk_count=0,
         )
         return ReindexResult(
             document_id=document_id,
             indexing_status=IndexingStatus.FAILED,
             chunk_count=0,
-            error="OPENAI_API_KEY is not configured; cannot embed",
+            error=(
+                "No embedding provider available; install fastembed "
+                "or set OPENAI_API_KEY"
+            ),
         )
 
     document_service.set_indexing_state(
