@@ -624,3 +624,39 @@ def recent_documents(
         }
         for doc in docs
     ]
+
+
+def delete_document(user: AuthenticatedUser, document_id: UUID) -> None:
+    """
+    Permanently remove an owned upload: storage object, chunks (cascade),
+    extraction candidates (cascade), and the documents row.
+    """
+    document = get_document(user, document_id)
+    client = require_supabase_client()
+
+    # Best-effort storage cleanup — DB delete still proceeds if object is gone.
+    try:
+        client.storage.from_(STORAGE_BUCKET).remove([document.storage_path])
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        from app.services import chunk_repository
+
+        chunk_repository.delete_chunks_for_document(document_id)
+    except Exception:  # noqa: BLE001
+        pass
+
+    deleted = (
+        client.table("documents")
+        .delete()
+        .eq("id", str(document_id))
+        .eq("owner_id", str(user.id))
+        .execute()
+    )
+    if not deleted.data:
+        raise AppError(
+            "document_delete_failed",
+            "Failed to delete document metadata",
+            status_code=500,
+        )

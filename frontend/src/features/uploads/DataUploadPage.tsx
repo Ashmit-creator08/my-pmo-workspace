@@ -17,6 +17,7 @@ import {
   ALLOWED_EXTENSIONS,
   DOCUMENT_CATEGORIES,
   createManualUpdate,
+  deleteDocument,
   getDownloadUrl,
   listCandidates,
   listDocuments,
@@ -173,6 +174,23 @@ export function DataUploadPage() {
       window.open(result.url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Download failed");
+    }
+  }
+
+  async function onDelete(doc: ProjectDocument) {
+    if (!session?.access_token) return;
+    const ok = window.confirm(
+      `Delete “${doc.original_filename}”? This removes the file, extraction candidates, and search index for it.`,
+    );
+    if (!ok) return;
+    setError(null);
+    setMessage(null);
+    try {
+      await deleteDocument(session.access_token, doc.id);
+      setMessage(`Deleted ${doc.original_filename}`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
     }
   }
 
@@ -401,6 +419,15 @@ export function DataUploadPage() {
                             Retry
                           </Button>
                         ) : null}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-700 hover:text-red-800"
+                          onClick={() => void onDelete(doc)}
+                        >
+                          Delete
+                        </Button>
                       </div>
                     </td>
                   </tr>

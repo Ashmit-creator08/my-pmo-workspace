@@ -538,10 +538,19 @@ def memory_store(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         increment_retry(user, document_id)
         _process(user, document_id)
 
+    def delete_document(user: AuthenticatedUser, document_id: UUID) -> None:
+        doc = get_document(user, document_id)
+        blobs.pop(doc.storage_path, None)
+        for cand_id, cand in list(candidates.items()):
+            if cand.document_id == document_id:
+                del candidates[cand_id]
+        del documents[str(document_id)]
+
     monkeypatch.setattr(project_service, "list_projects", list_projects)
     monkeypatch.setattr(project_service, "assert_project_owned", assert_project_owned)
     monkeypatch.setattr(document_service, "list_documents", list_documents)
     monkeypatch.setattr(document_service, "get_document", get_document)
+    monkeypatch.setattr(document_service, "delete_document", delete_document)
     monkeypatch.setattr(document_service, "upload_files", upload_files)
     monkeypatch.setattr(document_service, "create_manual_update", create_manual_update)
     monkeypatch.setattr(document_service, "list_manual_updates", list_manual_updates)
@@ -769,3 +778,43 @@ def test_review_approve_reject_and_signed_url(
         headers=_auth(other),
     )
     assert foreign.status_code == 404
+
+
+def test_delete_document_removes_upload(memory_store: dict[str, object]) -> None:
+    owner = uuid4()
+    other = uuid4()
+    headers = _auth(owner)
+    project = _seed_project(memory_store, owner)
+
+    upload = client.post(
+        "/api/documents/upload",
+        headers=headers,
+        data={"project_id": str(project.id), "category": "other"},
+        files=[
+            (
+                "files",
+                ("delete-me.txt", b"Action: Temporary note\n", "text/plain"),
+            ),
+        ],
+    )
+    assert upload.status_code == 201
+    doc_id = upload.json()["items"][0]["id"]
+
+    forbidden = client.delete(
+        f"/api/documents/{doc_id}",
+        headers=_auth(other),
+    )
+    assert forbidden.status_code == 404
+
+    deleted = client.delete(f"/api/documents/{doc_id}", headers=headers)
+    assert deleted.status_code == 204
+
+    missing = client.get(f"/api/documents/{doc_id}", headers=headers)
+    assert missing.status_code == 404
+
+    listed = client.get(
+        f"/api/documents?project_id={project.id}",
+        headers=headers,
+    )
+    assert listed.status_code == 200
+    assert all(item["id"] != doc_id for item in listed.json()["items"])

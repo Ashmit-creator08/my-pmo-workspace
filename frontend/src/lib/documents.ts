@@ -214,6 +214,13 @@ export function retryDocument(token: string, documentId: string) {
   });
 }
 
+export function deleteDocument(token: string, documentId: string) {
+  return apiFetch<void>(`/api/documents/${documentId}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
 export function getDownloadUrl(token: string, documentId: string) {
   return apiFetch<{ document_id: string; url: string; expires_in: number }>(
     `/api/documents/${documentId}/download-url`,

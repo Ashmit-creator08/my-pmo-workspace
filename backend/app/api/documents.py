@@ -116,3 +116,11 @@ def download_url_endpoint(
         url=url,
         expires_in=expires_in,
     )
+
+
+@router.delete("/{document_id}", status_code=204)
+def delete_document_endpoint(
+    document_id: UUID,
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> None:
+    document_service.delete_document(user, document_id)
