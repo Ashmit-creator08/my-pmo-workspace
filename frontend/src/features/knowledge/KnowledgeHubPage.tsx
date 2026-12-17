@@ -80,6 +80,16 @@ export function KnowledgeHubPage() {
     if (scopedProjectId) setProjectId(scopedProjectId);
   }, [scopedProjectId]);
 
+  // Poll while any document is indexing (background job on the API).
+  useEffect(() => {
+    const indexing = documents.some((doc) => doc.indexing_status === "indexing");
+    if (!indexing || !session?.access_token) return;
+    const timer = window.setInterval(() => {
+      void load();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [documents, session?.access_token, load]);
+
   async function onSearch(event: FormEvent) {
     event.preventDefault();
     if (!session?.access_token || !projectId || !query.trim()) return;
@@ -123,9 +133,12 @@ export function KnowledgeHubPage() {
         ? await retryIndexDocument(session.access_token, documentId)
         : await reindexDocument(session.access_token, documentId);
       setNotice(
-        result.error
-          ? `Indexing ${result.indexing_status}: ${result.error}`
-          : `Indexed ${result.chunk_count} chunk(s)`,
+        result.indexing_status === "indexing"
+          ? result.error ||
+              "Indexing started. This page will refresh automatically."
+          : result.error
+            ? `Indexing ${result.indexing_status}: ${result.error}`
+            : `Indexed ${result.chunk_count} chunk(s)`,
       );
       await load();
     } catch (err) {
@@ -136,6 +149,7 @@ export function KnowledgeHubPage() {
             ? err.message
             : "Re-index failed",
       );
+      await load();
     } finally {
       setActingId(null);
     }
@@ -303,14 +317,17 @@ export function KnowledgeHubPage() {
                   >
                     Re-index
                   </Button>
-                  {doc.indexing_status === "failed" ? (
+                  {doc.indexing_status === "failed" ||
+                  doc.indexing_status === "indexing" ? (
                     <Button
                       type="button"
                       size="sm"
                       disabled={actingId === doc.id}
                       onClick={() => void onReindex(doc.id, true)}
                     >
-                      Retry index
+                      {doc.indexing_status === "indexing"
+                        ? "Restart index"
+                        : "Retry index"}
                     </Button>
                   ) : null}
                 </div>

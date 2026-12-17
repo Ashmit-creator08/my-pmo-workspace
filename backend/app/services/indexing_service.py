@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from app.core.errors import AppError
@@ -10,8 +12,48 @@ from app.models.documents import ProcessingStatus
 from app.models.knowledge import IndexingStatus, ReindexResult
 from app.pipelines.chunking import chunk_text
 from app.pipelines.embed import embed_texts, embeddings_available
-from app.pipelines.extractors import extract_text
 from app.services import chunk_repository, document_service
+
+logger = logging.getLogger(__name__)
+
+# Free-tier safety: large calendars can hang the web worker mid-embed.
+MAX_CHUNKS = 48
+EMBED_BATCH_SIZE = 4
+INSERT_BATCH_SIZE = 8
+STUCK_INDEXING_AFTER = timedelta(minutes=5)
+
+
+def recover_stuck_indexing(
+    user: AuthenticatedUser,
+    document_id: UUID | None = None,
+) -> int:
+    """Mark timed-out 'indexing' docs as failed so Re-index works again."""
+    docs = document_service.list_documents(user)
+    recovered = 0
+    cutoff = datetime.now(UTC) - STUCK_INDEXING_AFTER
+    for doc in docs:
+        if document_id is not None and doc.id != document_id:
+            continue
+        if doc.indexing_status != IndexingStatus.INDEXING.value:
+            continue
+        updated = doc.updated_at
+        if updated is None:
+            continue
+        if updated.tzinfo is None:
+            updated = updated.replace(tzinfo=UTC)
+        if updated > cutoff:
+            continue
+        document_service.set_indexing_state(
+            user,
+            doc.id,
+            indexing_status=IndexingStatus.FAILED.value,
+            indexing_error=(
+                "Indexing timed out or was interrupted. Click Re-index to retry."
+            ),
+            indexed_chunk_count=0,
+        )
+        recovered += 1
+    return recovered
 
 
 def index_document(
@@ -88,19 +130,43 @@ def index_document(
         indexing_error=None,
     )
 
-    # Rebuild section map when possible from stored text + extension.
-    section_map = None
     try:
-        extracted = extract_text(
-            document.file_extension or "txt",
-            text.encode("utf-8"),
+        return _index_document_body(
+            user,
+            document_id,
+            document=document,
+            text=text,
+            allow_mock_embeddings=allow_mock_embeddings,
         )
-        if extracted.section_map:
-            section_map = extracted.section_map
-    except Exception:  # noqa: BLE001
-        section_map = None
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("index_document_failed document_id=%s", document_id)
+        chunk_repository.delete_chunks_for_document(document_id)
+        message = f"Indexing failed: {exc}"
+        document_service.set_indexing_state(
+            user,
+            document_id,
+            indexing_status=IndexingStatus.FAILED.value,
+            indexing_error=message[:500],
+            indexed_chunk_count=0,
+        )
+        return ReindexResult(
+            document_id=document_id,
+            indexing_status=IndexingStatus.FAILED,
+            chunk_count=0,
+            error=message[:500],
+        )
 
-    chunks = chunk_text(text, section_map=section_map)
+
+def _index_document_body(
+    user: AuthenticatedUser,
+    document_id: UUID,
+    *,
+    document: object,
+    text: str,
+    allow_mock_embeddings: bool,
+) -> ReindexResult:
+    # Prefer locators already present in extracted text; do not re-parse binary.
+    chunks = chunk_text(text, section_map=None)
     if not chunks:
         chunk_repository.delete_chunks_for_document(document_id)
         document_service.set_indexing_state(
@@ -117,27 +183,22 @@ def index_document(
             error="Chunking produced zero chunks",
         )
 
+    truncated = False
+    if len(chunks) > MAX_CHUNKS:
+        chunks = chunks[:MAX_CHUNKS]
+        truncated = True
+        for index, chunk in enumerate(chunks):
+            chunk.chunk_index = index
+
     # Delete first so retries never leave a half-index marked complete.
     chunk_repository.delete_chunks_for_document(document_id)
 
-    try:
-        embeddings = embed_texts(
-            [c.content for c in chunks],
-            allow_mock=allow_mock_embeddings,
-        )
-    except Exception as exc:  # noqa: BLE001
-        document_service.set_indexing_state(
-            user,
-            document_id,
-            indexing_status=IndexingStatus.FAILED.value,
-            indexing_error=f"Embedding failed: {exc}",
-            indexed_chunk_count=0,
-        )
-        return ReindexResult(
-            document_id=document_id,
-            indexing_status=IndexingStatus.FAILED,
-            chunk_count=0,
-            error=f"Embedding failed: {exc}",
+    embeddings = []
+    contents = [c.content for c in chunks]
+    for start in range(0, len(contents), EMBED_BATCH_SIZE):
+        batch = contents[start : start + EMBED_BATCH_SIZE]
+        embeddings.extend(
+            embed_texts(batch, allow_mock=allow_mock_embeddings),
         )
 
     rows = []
@@ -161,42 +222,34 @@ def index_document(
             {
                 "id": str(uuid4()),
                 "owner_id": str(user.id),
-                "project_id": str(document.project_id),
+                "project_id": str(document.project_id),  # type: ignore[attr-defined]
                 "document_id": str(document_id),
                 "chunk_index": chunk.chunk_index,
                 "content": chunk.content,
                 "locator": chunk.locator,
                 "locator_extra": chunk.locator_extra or {},
-                "category": document.category.value,
+                "category": document.category.value,  # type: ignore[attr-defined]
                 "embedding": emb.vector,
                 "embedding_model": emb.model,
                 "embedding_dimensions": emb.dimensions,
             },
         )
 
-    try:
-        chunk_repository.insert_chunks(rows)
-    except Exception as exc:  # noqa: BLE001
-        chunk_repository.delete_chunks_for_document(document_id)
-        document_service.set_indexing_state(
-            user,
-            document_id,
-            indexing_status=IndexingStatus.FAILED.value,
-            indexing_error=f"Chunk storage failed: {exc}",
-            indexed_chunk_count=0,
-        )
-        return ReindexResult(
-            document_id=document_id,
-            indexing_status=IndexingStatus.FAILED,
-            chunk_count=0,
-            error=f"Chunk storage failed: {exc}",
+    for start in range(0, len(rows), INSERT_BATCH_SIZE):
+        chunk_repository.insert_chunks(rows[start : start + INSERT_BATCH_SIZE])
+
+    note = None
+    if truncated:
+        note = (
+            f"Indexed first {MAX_CHUNKS} chunks only "
+            "(file was large for free-tier indexing)."
         )
 
     document_service.set_indexing_state(
         user,
         document_id,
         indexing_status=IndexingStatus.INDEXED.value,
-        indexing_error=None,
+        indexing_error=note,
         indexed_chunk_count=len(rows),
         set_indexed_at=True,
     )
@@ -204,7 +257,7 @@ def index_document(
         document_id=document_id,
         indexing_status=IndexingStatus.INDEXED,
         chunk_count=len(rows),
-        error=None,
+        error=note,
     )
 
 

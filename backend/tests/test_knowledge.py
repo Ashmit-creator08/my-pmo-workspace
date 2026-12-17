@@ -620,9 +620,13 @@ def test_search_api_without_openai_does_not_500(
     rag_store: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """ISS-004: missing OPENAI_API_KEY must not yield an unhandled 500."""
+    """ISS-004: missing embed provider must not yield an unhandled 500."""
     monkeypatch.setenv("OPENAI_API_KEY", "")
     get_settings.cache_clear()
+    monkeypatch.setattr(
+        "app.services.rag_service.embeddings_available",
+        lambda: False,
+    )
     user_id = uuid4()
     project = _add_project(rag_store, user_id, "Alpha")
     response = client.post(
@@ -638,7 +642,7 @@ def test_search_api_without_openai_does_not_500(
     body = response.json()
     assert body["evidence_found"] is False
     assert body["hits"] == []
-    assert "OPENAI_API_KEY" in (body.get("message") or "")
+    assert "embedding provider" in (body.get("message") or "").lower()
 
 
 def test_search_api_with_memory(
@@ -647,6 +651,10 @@ def test_search_api_with_memory(
 ) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "")
     get_settings.cache_clear()
+    monkeypatch.setattr(
+        "app.services.rag_service.embeddings_available",
+        lambda: False,
+    )
     user_id = uuid4()
     user = _user(user_id)
     project = _add_project(rag_store, user_id, "Alpha")
@@ -660,7 +668,7 @@ def test_search_api_with_memory(
     )
     indexing_service.index_document(user, doc.id, allow_mock_embeddings=True)
 
-    # Keyword-only path still finds passages when OpenAI is unset (ISS-004).
+    # Keyword-only path still finds passages when embeds are unavailable (ISS-004).
     response = client.post(
         "/api/knowledge/search",
         headers=_auth(user_id),
