@@ -189,7 +189,7 @@ export function CopilotPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row">
       <aside className="border-border w-full shrink-0 space-y-4 border-b pb-4 lg:w-64 lg:border-b-0 lg:border-r lg:pr-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Conversations
           </h2>
           <Button type="button" size="sm" onClick={() => void onNewConversation()}>
@@ -198,7 +198,7 @@ export function CopilotPage() {
         </div>
         <ul className="space-y-1">
           {conversations.length === 0 ? (
-            <li className="text-xs text-slate-500">No history yet</li>
+            <li className="text-xs text-muted-foreground">No history yet</li>
           ) : (
             conversations.map((c) => (
               <li key={c.id}>
@@ -287,7 +287,7 @@ export function CopilotPage() {
 
         <div className="space-y-4">
           {messages.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Ask about health, open tasks, RAID, commercial status, or uploaded
               SOW/minutes content.
             </p>
@@ -296,15 +296,15 @@ export function CopilotPage() {
               <article
                 key={message.id}
                 className={cn(
-                  "space-y-2 border-b border-slate-100 pb-4",
+                  "space-y-2 border-b border-border pb-4",
                   message.role === "user" ? "pl-0" : "pl-0",
                 )}
               >
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {message.role === "user" ? "You" : "Copilot"}
                   {message.intent ? ` · ${message.intent}` : ""}
                 </p>
-                <div className="space-y-2 text-sm leading-relaxed text-slate-800">
+                <div className="space-y-2 text-sm leading-relaxed text-foreground">
                   {message.content.split("\n").map((line, index) => {
                     const key = `${message.id}-line-${index}`;
                     if (!line.trim()) {
@@ -335,7 +335,7 @@ export function CopilotPage() {
                   })}
                 </div>
                 {message.sources?.length ? (
-                  <ul className="space-y-1 text-xs text-slate-500">
+                  <ul className="space-y-1 text-xs text-muted-foreground">
                     {message.sources.map((source, index) => (
                       <li key={`${message.id}-src-${index}`}>
                         Source: {source.label}
@@ -353,7 +353,7 @@ export function CopilotPage() {
                   </ul>
                 ) : null}
                 {message.proposed_actions?.length ? (
-                  <ul className="space-y-1 text-xs text-slate-700">
+                  <ul className="space-y-1 text-xs text-foreground">
                     {message.proposed_actions.map((action) => (
                       <li key={action.summary}>
                         Proposed (confirmation required): {action.summary}
@@ -365,7 +365,7 @@ export function CopilotPage() {
             ))
           )}
           {asking ? (
-            <p className="text-sm text-slate-500">Thinking with project facts…</p>
+            <p className="text-sm text-muted-foreground">Thinking with project facts…</p>
           ) : null}
         </div>
 

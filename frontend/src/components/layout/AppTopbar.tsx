@@ -1,7 +1,8 @@
-import { Menu } from "lucide-react";
+import { Menu, Moon, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useTheme } from "@/features/theme/ThemeContext";
 
 type AppTopbarProps = {
   title: string;
@@ -10,6 +11,7 @@ type AppTopbarProps = {
 
 export function AppTopbar({ title, onMenuClick }: AppTopbarProps) {
   const { me, user, signOut } = useAuth();
+  const { resolved, toggleLightDark } = useTheme();
   const displayName =
     me?.user.display_name || user?.email?.split("@")[0] || "Signed in";
 
@@ -40,6 +42,22 @@ export function AppTopbar({ title, onMenuClick }: AppTopbarProps) {
           <p className="truncate text-sm font-medium">{displayName}</p>
           <p className="text-muted-foreground truncate text-xs">{user?.email}</p>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={toggleLightDark}
+          aria-label={
+            resolved === "dark" ? "Switch to light theme" : "Switch to dark theme"
+          }
+          title={resolved === "dark" ? "Light theme" : "Dark theme"}
+        >
+          {resolved === "dark" ? (
+            <Sun className="size-4" />
+          ) : (
+            <Moon className="size-4" />
+          )}
+        </Button>
         <Button
           type="button"
           variant="outline"

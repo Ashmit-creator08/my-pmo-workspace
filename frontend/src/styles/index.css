@@ -26,6 +26,27 @@
   --ring: #3b6ea5;
 }
 
+.dark {
+  --background: #0b1220;
+  --foreground: #e8eef7;
+  --card: #121a2b;
+  --card-foreground: #e8eef7;
+  --popover: #121a2b;
+  --popover-foreground: #e8eef7;
+  --primary: #7aa7d9;
+  --primary-foreground: #0b1220;
+  --secondary: #1a2438;
+  --secondary-foreground: #d7e3f4;
+  --muted: #162033;
+  --muted-foreground: #9aabbf;
+  --accent: #1c2a40;
+  --accent-foreground: #d7e3f4;
+  --destructive: #f07167;
+  --border: #243247;
+  --input: #243247;
+  --ring: #7aa7d9;
+}
+
 @theme inline {
   --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
   --font-display: "IBM Plex Sans", "Segoe UI", sans-serif;

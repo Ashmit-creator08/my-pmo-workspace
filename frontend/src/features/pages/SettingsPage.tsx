@@ -5,11 +5,17 @@ import { LoadingState, StatePanel } from "@/components/states/StatePanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/AuthContext";
+import {
+  useTheme,
+  type ThemePreference,
+} from "@/features/theme/ThemeContext";
 import { ApiError, updateMySettings } from "@/lib/api";
 
 export function SettingsPage() {
   const { me, session, refreshMe } = useAuth();
+  const { preference, setPreference, resolved } = useTheme();
   const [displayName, setDisplayName] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [currency, setCurrency] = useState("USD");
@@ -71,6 +77,29 @@ export function SettingsPage() {
         />
       ) : null}
 
+      <div className="border-border bg-card space-y-3 rounded-xl border p-5">
+        <div>
+          <h2 className="text-sm font-semibold">Appearance</h2>
+          <p className="text-muted-foreground mt-1 text-xs">
+            Theme is saved in this browser. Current: {resolved}.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="theme">Theme</Label>
+          <Select
+            id="theme"
+            value={preference}
+            onChange={(event) =>
+              setPreference(event.target.value as ThemePreference)
+            }
+          >
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">System</option>
+          </Select>
+        </div>
+      </div>
+
       <form
         onSubmit={onSubmit}
         className="border-border bg-card space-y-4 rounded-xl border p-5"
@@ -118,7 +147,7 @@ export function SettingsPage() {
           </p>
         ) : null}
         {message ? (
-          <p className="text-sm text-emerald-700" role="status">
+          <p className="text-sm text-emerald-700 dark:text-emerald-400" role="status">
             {message}
           </p>
         ) : null}
