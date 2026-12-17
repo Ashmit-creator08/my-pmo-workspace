@@ -57,7 +57,6 @@ export function DataUploadPage() {
   const load = useCallback(async () => {
     if (!session?.access_token) return;
     setLoading(true);
-    setError(null);
     try {
       const scope = scopedProjectId || undefined;
       const [docs, cands, projectResult] = await Promise.all([
@@ -73,21 +72,25 @@ export function DataUploadPage() {
       setDocuments(docs.items);
       setCandidates(cands.items);
       if (!scopedProjectId) setProjects(projectResult.items);
+      setError(null);
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
             ? err.message
-            : "Failed to load uploads",
-      );
+            : "Failed to load uploads";
+      setError(message);
+      throw err instanceof Error ? err : new Error(message);
     } finally {
       setLoading(false);
     }
   }, [session?.access_token, scopedProjectId]);
 
   useEffect(() => {
-    void load();
+    void load().catch(() => {
+      /* error already stored in state */
+    });
   }, [load]);
 
   useEffect(() => {
@@ -122,8 +125,24 @@ export function DataUploadPage() {
       setMessage(parts.join(" · "));
       setFiles(null);
       setDescription("");
-      await load();
+      // Show accepted files immediately — refresh can fail on free-tier wake.
+      if (result.items?.length) {
+        setDocuments((prev) => {
+          const byId = new Map(prev.map((doc) => [doc.id, doc]));
+          for (const doc of result.items) byId.set(doc.id, doc);
+          return Array.from(byId.values()).sort((a, b) =>
+            (b.created_at || "").localeCompare(a.created_at || ""),
+          );
+        });
+      }
       setTab("history");
+      try {
+        await load();
+      } catch {
+        setError(
+          "Upload saved, but refreshing the list failed. Wait a few seconds and open Upload history again.",
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -236,7 +255,15 @@ export function DataUploadPage() {
       </div>
 
       {error ? (
-        <StatePanel tone="error" title="Upload error" description={error} />
+        <StatePanel
+          tone="error"
+          title={
+            error.toLowerCase().includes("refreshing the list")
+              ? "Refresh warning"
+              : "Upload error"
+          }
+          description={error}
+        />
       ) : null}
       {message ? (
         <StatePanel title="Status" description={message} />

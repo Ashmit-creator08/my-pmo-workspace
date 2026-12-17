@@ -647,14 +647,23 @@ def delete_document(user: AuthenticatedUser, document_id: UUID) -> None:
     except Exception:  # noqa: BLE001
         pass
 
-    deleted = (
+    (
         client.table("documents")
         .delete()
         .eq("id", str(document_id))
         .eq("owner_id", str(user.id))
         .execute()
     )
-    if not deleted.data:
+    # PostgREST may return empty data even when delete succeeds — verify gone.
+    remaining = (
+        client.table("documents")
+        .select("id")
+        .eq("id", str(document_id))
+        .eq("owner_id", str(user.id))
+        .limit(1)
+        .execute()
+    )
+    if remaining.data:
         raise AppError(
             "document_delete_failed",
             "Failed to delete document metadata",
