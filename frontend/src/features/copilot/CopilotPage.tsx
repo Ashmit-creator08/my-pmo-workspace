@@ -304,8 +304,35 @@ export function CopilotPage() {
                   {message.role === "user" ? "You" : "Copilot"}
                   {message.intent ? ` · ${message.intent}` : ""}
                 </p>
-                <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-                  {message.content}
+                <div className="space-y-2 text-sm leading-relaxed text-slate-800">
+                  {message.content.split("\n").map((line, index) => {
+                    const key = `${message.id}-line-${index}`;
+                    if (!line.trim()) {
+                      return <div key={key} className="h-2" />;
+                    }
+                    // Lightweight bold: **text**
+                    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+                    return (
+                      <p key={key} className="break-words">
+                        {parts.map((part, partIndex) => {
+                          if (
+                            part.startsWith("**") &&
+                            part.endsWith("**") &&
+                            part.length > 4
+                          ) {
+                            return (
+                              <strong key={`${key}-b-${partIndex}`}>
+                                {part.slice(2, -2)}
+                              </strong>
+                            );
+                          }
+                          return (
+                            <span key={`${key}-t-${partIndex}`}>{part}</span>
+                          );
+                        })}
+                      </p>
+                    );
+                  })}
                 </div>
                 {message.sources?.length ? (
                   <ul className="space-y-1 text-xs text-slate-500">
